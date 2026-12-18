@@ -73,3 +73,9 @@ node smoke.cjs
 2. 在受信终端运行 `python setup_supabase.py`，在隐藏提示中输入管理员 URI，或将其作为一次性密钥 SUPABASE_SETUP_URL 注入。不要粘贴到聊天或将 URI 放进命令行。脚本在事务里创建独立角色与同名私有 schema，已有同名对象时拒绝覆盖。生成随机密码，写入权限 0600 的 .env.supabase。数据库仅接收 SCRAM 校验信息。管理员凭证不写入应用。完成后移除一次性环境密钥。
 3. 用密钥管理器将 .env.supabase 中的 SUPABASE_DB_URL 注入开发服务，先在单独进程执行 `python manage.py migrate --plan` 和 `python manage.py migrate`。不要在托管库运行 Django test。使用独立预览和虚构账号验证两设备同步、学生隔离、交卷和恢复。不要将 learning_app 加到 Data API 暴露列表。应用服务端按会话隔离用户，禁止客户端直连数据库。
 4. 配置切换不会复制 SQLite 账号或旧浏览器记录。先保存原库，确认是否已有预览用户，再安排迁移核对。切换时暂停写入，保留两边快照，避免新旧数据库各自产生更新。若需回退，在保留云端新增数据后从服务环境移除 SUPABASE_DB_URL 并重启。原站浏览器数据按上面的专用导入步骤处理。
+
+### 已由 Supabase 插件初始化的开发项目
+
+新加坡开发项目已通过迁移 initialize_private_learning_app 创建私有表。database/initial_private_schema.sql 是该次迁移的审查副本，只含结构及迁移记录。不要在已初始化的项目重复执行。在全新开发库复现此方式时，使用单一事务执行该 SQL，随后按本节处理。不要同时执行 bootstrap.sql。
+
+在可以连接目标数据库的受信服务器上，用 `python setup_supabase.py --initialized` 代替上文普通初始化命令。仅当角色尚未启用且结构符合预期时才创建登录凭证，拒绝覆盖已有账号。通过环境密钥加载生成的连接配置，执行 migrate 补齐 Django 内容类型和权限，再启动独立开发预览。只在完成应用层登录、跨设备续答、交卷和越权测试后切换预览数据库。

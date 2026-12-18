@@ -1,5 +1,6 @@
 """Provision an empty development schema with an application-only login."""
 
+import argparse
 import os
 import secrets
 from getpass import getpass
@@ -10,21 +11,42 @@ from psycopg import sql
 from config.database import postgres
 
 
-def provision(connection, password):
+def provision(connection, password, *, initialized=False):
     with connection.transaction():
-        connection.execute(Path("bootstrap.sql").read_text())
+        if initialized:
+            row = connection.execute("""
+                SELECT NOT rolcanlogin AND NOT rolsuper AND NOT rolcreaterole
+                       AND NOT rolcreatedb AND NOT rolbypassrls
+                       AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid)
+                       AND (SELECT count(*) FROM pg_tables WHERE schemaname='learning_app'
+                            AND tableowner='learning_app')=14
+                       AND (SELECT count(*) FROM learning_app.django_migrations
+                            WHERE app='study' AND name='0001_initial')=1
+                FROM pg_roles r WHERE rolname='learning_app'
+            """).fetchone()
+            if not row or not row[0]:
+                raise RuntimeError("数据库结构或角色状态不符，拒绝修改已有账号")
+        else:
+            connection.execute(Path("bootstrap.sql").read_text())
         # Only the SCRAM verifier goes to the server.
         verifier = connection.pgconn.encrypt_password(
             password.encode(), b"learning_app", b"scram-sha-256"
         )
         connection.execute(
-            sql.SQL("ALTER ROLE learning_app PASSWORD {}").format(
+            sql.SQL("ALTER ROLE learning_app LOGIN PASSWORD {}").format(
                 sql.Literal(verifier.decode())
             )
         )
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--initialized",
+        action="store_true",
+        help="只启用已预建的私有 schema 中尚未登录的角色",
+    )
+    args = parser.parse_args()
     target = Path(".env.supabase")
     if target.exists():
         raise SystemExit("已存在 .env.supabase，停止以保护已有配置")
@@ -50,7 +72,7 @@ def main():
         **config["OPTIONS"],
     ) as conn:
         with conn.transaction():
-            provision(conn, password)
+            provision(conn, password, initialized=args.initialized)
             with os.fdopen(
                 os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w"
             ) as file:
