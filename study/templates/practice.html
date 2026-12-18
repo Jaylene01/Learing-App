@@ -3,7 +3,7 @@
 <form id="quiz" method="post" autocomplete="off">{% csrf_token %}
 <input type="hidden" name="revision" value="{{ draft.revision }}">
 <div class="bar"><b>{% if draft.parent_id %}错题订正{% else %}作答进度{% endif %} <span id="count"></span></b>
-<span id="status" role="status">已同步</span><button class="soft" type="button" id="save">保存</button></div>
+<span id="status" role="status">已保存</span><button class="soft" type="button" id="save">保存</button></div>
 {% for row in rows %}<section class="problem"><small>第 {{ row.number }} 题</small><h3>{{ row.title|linebreaksbr }}</h3>
 {% for f in row.fields %}
 {% if f.frozen %}<p>{{ f.label }}　{{ f.value }} <b class="mark">✓</b></p>

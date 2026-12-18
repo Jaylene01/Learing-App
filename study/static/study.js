@@ -21,9 +21,9 @@ if (quiz) {
         }
         if (!response.ok || response.redirected) throw Error();
         revision.value = (await response.json()).revision;
-        statusText.textContent = generation === current ? '已同步' : '保存中…';
+        statusText.textContent = generation === current ? '已保存' : '保存中…';
       } catch {
-        statusText.textContent = '未同步，请检查登录和网络';
+        statusText.textContent = '未保存，请检查登录和网络';
       } finally {
         saving = null;
         if (generation !== current && !sending) {
@@ -57,7 +57,7 @@ if (quiz) {
     quiz.submit();
   });
   window.addEventListener('beforeunload',e=>{
-    if (!sending && statusText.textContent !== '已同步') {
+    if (!sending && statusText.textContent !== '已保存') {
       e.preventDefault();
       e.returnValue = true;
     }

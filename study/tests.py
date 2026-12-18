@@ -182,6 +182,15 @@ class Tests(TestCase):
 
 
 class DatabaseConfigTests(TestCase):
+    def test_preview_disclosure(self):
+        from django.db import connection
+
+        response = self.client.get("/login/")
+        self.assertEqual(
+            "记录保存在预览服务器" in response.content.decode(),
+            connection.vendor == "sqlite",
+        )
+
     def test_private_connection(self):
         from config.database import postgres
 

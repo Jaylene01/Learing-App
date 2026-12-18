@@ -5,5 +5,5 @@
 <body><header><nav><a class="brand" href="/"><span>∑</span> 初一学习</a>
 {% if user.is_authenticated %}<a href="/">学习首页</a><a href="/records/">学习评价</a><a href="/transfer/">数据迁移</a>
 <form method="post" action="/logout/">{% csrf_token %}<button class="plain">退出</button></form>{% endif %}
-</nav></header><main>{% block content %}{% endblock %}</main>
+</nav></header><main>{% if preview_storage %}<aside class="storage">练习预览 · 记录保存在预览服务器，尚未同步到 Supabase。请使用测试账号。{% if user.is_authenticated %} <a href="/export/">下载记录 ↓</a>{% endif %}</aside>{% endif %}{% block content %}{% endblock %}</main>
 <footer>初一学习　/　LEARNING APP　 ·　数学</footer></body></html>
