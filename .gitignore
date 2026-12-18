@@ -1,0 +1,11 @@
+.env*
+!.env.example
+*.sqlite3*
+*.log
+*.json
+*.zip
+*.html.bak
+__pycache__/
+.venv/
+public/
+private/

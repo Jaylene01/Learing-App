@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block content %}<h1>旧站记录迁移</h1>
+<section><b>当前账号　{{ user.username }}</b><p>登录不会读取旧浏览器。仅导入自己的备份。读页和观看进度仅随原件保留，不计入新成绩。</p>
+{% if done %}<h2>新增 {{ added }} 次交卷，恢复 {{ restored }} 份草稿</h2>
+<p>重复记录已跳过，现有草稿优先。请下载下方原件核对 SHA-256，并逐次检查成绩与答案。请保留原浏览器数据。</p>
+<pre>{{ checksum }}</pre><a href="/records/">核对学习评价 →</a>
+{% elif envelope %}<h2>复核通过 · 尚未写入</h2><pre>{{ checksum }}</pre>
+<p>共 {{ records|length }} 次交卷，{{ drafts }} 份草稿。请比对导出时的 SHA-256 和原站记录。</p>
+{% for r in records %}<details><summary>{{ r.submitted|date:"Y-m-d H:i:s" }} · {% if r.kind %}加强{% else %}普通{% endif %} · {% if r.retry %}订正{% else %}{{ r.score }}%{% endif %}</summary>{% for row in r.report %}<p>{{ row.number }}　{% for f in row.fields %}{{ f.value }}　{% endfor %}</p>{% endfor %}</details>{% endfor %}
+<form method="post">{% csrf_token %}<input type="hidden" name="envelope" value="{{ envelope }}"><button class="primary" name="confirm" value="{{ checksum }}">确认导入至 {{ user.username }}</button></form>
+{% else %}<p>在做题用的浏览器打开原站，检查并在开发者控制台运行<a href="/static/backup.js" target="_blank">只读导出脚本</a>。保存 JSON 文件及控制台校验值，再选择备份预检。</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="file" name="file" accept=".json" required><button class="primary">预检备份</button></form>{% endif %}</section>
+{% for b in backups %}<section><a href="/backup/{{ b.pk }}/">下载原始数据 ↓　{{ b.created }}</a><pre>{{ b.digest }}</pre></section>{% endfor %}{% endblock %}

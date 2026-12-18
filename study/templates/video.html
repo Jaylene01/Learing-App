@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}<a href="/#videos">← 复习视频</a><h1>{{ title }}</h1><section>
+<video controls playsinline src="data:video/mp4;base64,{{ video }}"></video>
+<label><input id="voice" type="checkbox"> 华语解说（使用设备语音）</label>
+{% for line in lines %}<p class="line">{{ line }}</p>{% endfor %}</section><a href="/practice/0/">开始普通练习 →</a>{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block content %}<a href="/records/">← 学习评价</a>
+<h1>完整数 · {{ kind }}</h1>
+<section><small>{{ record.submitted|date:"Y-m-d H:i:s" }} · 马来西亚时间 {% if record.legacy_id %}· 旧站导入{% endif %}</small>
+<h2>{% if record.retry %}错题订正 · 不另计分　<a href="/report/{{ record.parent_id }}/">查看原卷</a>{% else %}{{ record.score }}%　·　{{ record.report|length }} 题{% endif %}</h2>
+<div class="between"><a href="/practice/{{ record.kind }}/">返回练习 →</a>
+{% if wrong and not record.retry %}<form method="post" action="/retry/{{ record.kind }}/{{ record.pk }}/">{% csrf_token %}<button class="primary">订正错题</button></form>{% endif %}</div>
+</section>
+{% for r in record.report %}<section><small>第 {{ r.number }} 题　·　{% if r.ok %}答对{% else %}答错{% endif %}</small><h3>{{ r.title|linebreaksbr }}</h3>
+{% for option in r.options %}{{ option }}　{% endfor %}
+{% for f in r.fields %}<div class="answer"><b class="mark">{% if f.ok %}✓{% else %}✗{% endif %}</b> {{ f.label }}　你的作答　<b>{{ f.value }}</b><br>标准答案　<b>{{ f.key }}</b></div>{% endfor %}
+{% if r.work %}<p>草稿　{{ r.work|linebreaksbr }}</p>{% endif %}
+<h3>解题过程</h3><p>{{ r.explanation|linebreaksbr }}</p><a href="/video/{{ r.topic }}/">▶ 复习本题知识点</a></section>{% endfor %}
+<a href="/records/">查看全部记录 →</a>{% endblock %}

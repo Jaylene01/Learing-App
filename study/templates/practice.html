@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block content %}
+<a href="/">← 学习首页</a><h1>完整数 · {{ kind }}</h1>
+<form id="quiz" method="post" autocomplete="off">{% csrf_token %}
+<input type="hidden" name="revision" value="{{ draft.revision }}">
+<div class="bar"><b>{% if draft.parent_id %}错题订正{% else %}作答进度{% endif %} <span id="count"></span></b>
+<span id="status" role="status">已同步</span><button class="soft" type="button" id="save">保存</button></div>
+{% for row in rows %}<section class="problem"><small>第 {{ row.number }} 题</small><h3>{{ row.title|linebreaksbr }}</h3>
+{% for f in row.fields %}
+{% if f.frozen %}<p>{{ f.label }}　{{ f.value }} <b class="mark">✓</b></p>
+{% elif f.choices %}<div class="grid">{% for choice in f.choices %}
+<label class="option"><input required type="radio" name="{{ f.name }}" value="{{ choice.0 }}" {% if choice.0 == f.value %}checked{% endif %}>{{ choice }}</label>
+{% endfor %}</div>
+{% else %}<label>{{ f.label }}<input required maxlength="2000" name="{{ f.name }}" value="{{ f.value }}" placeholder="{% if row.i == 13 %}可用 / 表示除法{% else %}填写答案{% endif %}"></label>{% endif %}
+{% endfor %}
+<details {% if row.work %}open{% endif %}><summary>草稿和理由（不计分）</summary><textarea maxlength="2000" name="work{{ row.i }}">{{ row.work }}</textarea></details>
+<details><summary>解题提示</summary>{{ row.hint }}</details></section>{% endfor %}
+<button class="primary wide" name="action" value="submit">交卷批改 →</button></form>{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% block content %}
+<div class="hero"><div><small>初一数学　 /　CHAPTER 01</small><h1>完整数</h1>
+<p>{{ user.username }}，今天想从哪里开始？</p>
+<a class="primary" href="/records/">学习评价　↗</a></div><img src="/static/books.svg" alt=""></div>
+{% if book %}
+<div class="between"><h2>章节练习</h2><a href="/read/5/">阅读原页 →</a></div><div class="grid">
+{% for c in cards %}<section><a class="between title" href="/practice/{{ c.k }}/"><b><em>{% if c.k %}✧{% else %}✎{% endif %}</em> {{ c.name }}</b><small>{{ c.total }} 题　→</small></a>
+<div class="stats">
+<a href="{% if c.first %}/report/{{ c.first.pk }}/{% else %}/practice/{{ c.k }}/{% endif %}">首次成绩<strong>{% if c.first %}{{ c.first.score }}%{% else %}未交卷{% endif %}</strong></a>
+<a href="{% if c.latest %}/report/{{ c.latest.pk }}/{% else %}/practice/{{ c.k }}/{% endif %}">最近成绩<strong>{% if c.latest %}{{ c.latest.score }}%{% else %}未交卷{% endif %}</strong></a></div>
+<a class="soft wide" href="/practice/{{ c.k }}/">{% if c.draft %}未交卷 · 继续作答{% elif c.latest %}重新练习{% else %}开始练习{% endif %}　→</a></section>{% endfor %}</div>
+<div class="between" id="videos"><h2>复习视频</h2><small>6 节 · 每节 32 秒</small></div>
+<div class="videos">{% for l in book.lessons %}<a href="/video/{{ forloop.counter0 }}/"><em>▶</em> {{ l.0 }}</a>{% endfor %}</div>
+{% else %}<section>尚未安装授权题库，请按 README 导入原站第 6 版资料包。</section>{% endif %}{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block content %}
+<div class="welcome"><div class="intro"><small>JUNIOR ONE　 /　MATHEMATICS</small>
+<h1>初一数学<br>从完整数开始。</h1><p>随时继续练习，回看每一次作答。</p>
+<img src="/static/books.svg" alt=""></div>
+<section><h2>{% if mode == 'login' %}学生登录{% elif mode == 'register' %}创建学生账号{% else %}用恢复码重设密码{% endif %}</h2>
+<form method="post">{% csrf_token %}
+{% if mode == 'recover' %}<label>一次性恢复码<input type="password" name="code" autocomplete="off" required></label>{% endif %}
+{% if mode == 'register' %}<p>请使用昵称，无需填写真实姓名、学校或电话。</p>{% endif %}
+{{ form.as_p }}
+<button class="primary wide">{% if mode == 'login' %}登录{% elif mode == 'register' %}注册{% else %}重设密码{% endif %}　→</button></form>
+<div class="between">{% if mode != 'login' %}<a href="/login/">返回登录</a>{% else %}<a href="/register/">创建账号</a><a href="/recover/">忘记密码？</a>{% endif %}</div>
+</section></div>{% endblock %}

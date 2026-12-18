@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block content %}
+<a href="/">← 学习首页</a><h2>数学原页 · 第 {{ number }} 页</h2>
+<div class="pages">{% for p in pages %}<a class="soft" href="/read/{{ p }}/">第 {{ p }} 页</a> {% endfor %}</div>
+<section><img class="page" alt="数学原书第 {{ number }} 页" src="data:image/png;base64,{{ image }}">
+<details><summary>原页文字</summary>{% for b in blocks %}<p>{{ b.2|linebreaksbr }}</p>{% endfor %}</details></section>
+<div class="between"><a href="/practice/0/">普通练习 →</a><a href="/practice/1/">加强练习 →</a></div>{% endblock %}

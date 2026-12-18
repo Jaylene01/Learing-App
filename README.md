@@ -1,0 +1,66 @@
+# 初一学习 Learning App
+
+Django 5.2，服务端模板、原生 JS、SQLite 和 WhiteNoise。第一章《完整数》开发版。没有默认账号。仅对同一服务和同一持久数据库同步，普通与加强练习各有一份进行中的草稿。
+
+## 本机运行
+
+Python 3.12，在仓库根目录运行。若已有 .env 请沿用，切勿覆盖密钥。
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+umask 077
+test -f .env || python -c 'import secrets; print("DJANGO_SECRET_KEY="+secrets.token_hex(48))' > .env
+# 在此放入授权资料，详见下一节
+python manage.py migrate
+python manage.py collectstatic --noinput
+python manage.py test
+gunicorn config.wsgi --bind 127.0.0.1:3000 --workers 2
+```
+
+访问 http://127.0.0.1:3000/ ，使用昵称注册并离线保存一次性恢复码。Windows 可用 python manage.py runserver --nostatic 127.0.0.1:3000 替代 Gunicorn。环境变量优先于 .env，文件使用不加引号的 KEY=value。密钥不得为空。更改静态资源后重新 collectstatic，替换教材后重启。
+
+## 原站与资料边界
+
+原站 https://j1-maths-whole-numbers.jaylenepang.chatgpt.site 第 6 版提交 b335ebe53be496f34c695ab5654abf4584692fac 只有 dist/index.html 与托管配置。未取得独立 PDF。题文、选项、标准答案、提示、讲解、6 段视频和 6 页图片及文字均来自该 HTML。提取器会校验文件 SHA-256，拒绝其他版本，且不运行原脚本。
+
+- 私有完整包已经包含 private/chapter.json。公开仓库不分发教材。可复制该文件到相同位置，或运行 `python extract.py /path/to/dist/index.html` 从有权使用的原站源码生成。
+- 无资料时可运行账号、空首页和模拟测试，教材测试会跳过。请勿将原始 HTML、教材、备份、数据库、测试账号或 .env 放进 Git。公开仓库使用模拟字段验证业务规则。
+- 目前仅有一章。保留原按大题评分、子题全对才得分、百分比四舍五入。首次与最近按完整卷的交卷时间排序，同秒按入库顺序。订正保留答对项，独立记录且不另计分。每次完整批改直接展示答案和原讲解。原页为阅读模式，原站语音问答、原页直接填空和阅读/视频进度统计尚未移植。
+
+## 存储与安全
+
+结构见 study/models.py 与 study/migrations/0001_initial.py，执行 `python manage.py sqlmigrate study 0001` 可查看 SQL。
+
+| 表 | 用途 |
+| --- | --- |
+| auth_user、django_session | Django 密码哈希与服务端会话 |
+| study_recovery、study_throttle | 每人一枚随机恢复码的摘要、来源地址摘要的十分钟计数 |
+| study_draft | 学生、章节、类型唯一，答案、草稿、订正来源、版本和更新时间 |
+| study_submission | 新增式交卷记录，时间、分数、题文和完整批改快照，订正关联原卷，学生与旧记录标识联合去重 |
+| study_backup | 学生与原始字符串摘要唯一，保留可下载原件 |
+
+密码至少 12 位，恢复码重置后立即换发，旧会话失效。恢复码与密码均遗失时没有隐蔽重置通道。启用 CSRF、HttpOnly 会话、私有响应禁止缓存、按当前学生过滤。服务器按自身题库批改。草稿在输入停止约 450 毫秒后保存，离开和换设备前等待“已同步”。并发修改或重复提交返回 409，复制当前答案后刷新核对。没有离线队列。请在共用设备上退出账号。
+
+开发环境不用于真实班级。单实例使用 SQLite IMMEDIATE 事务。多设备需访问同一 HTTPS 地址。正式上线需另行确认教材授权、学生隐私和留存策略、注册范围、托管地点及容量。使用持久加密卷，将 DB_PATH 指向该卷，限制文件权限，定期用 SQLite 在线 backup 接口做加密备份并演练恢复。仅将静态目录 public 暴露给 Web 服务器。设置 APP_HOST 为域名，在受信代理强制 HTTPS、HSTS 和请求体上限，拒绝直连应用端口，按真实客户端限流。当前应用按 REMOTE_ADDR 限制每十分钟 30 次认证提交，共用代理时需调整。执行 python manage.py check --deploy 复查部署设置。勿把开发预览当永久存储。
+
+## 迁移与核对
+
+1. 在原设备、原浏览器配置、原网址下打开原站。先记录两类交卷的次数、时间、分数及未完成情况。不要清除浏览数据、卸载或切换隐私窗口。新站登录无法跨域读取旧站。原站各版本使用 localStorage 键 math01.orbit.2，内容包含 history、draft、watch、read。
+2. 检查 study/static/backup.js 内容。在原站顶层页面的开发者控制台运行该只读脚本。它只读取指定键，下载含 key、raw、sha256 的 JSON，独立抄下控制台的摘要。保留两份受保护副本。手机没有控制台时需在受信电脑上远程调试原页面，或另行授权在原站加入导出按钮。请勿将任何人的备份上传到 GitHub 或聊天。
+3. 旧站没有账号标识。多人共用同一浏览器时先确认归属，混合数据不要整包导入。登录对应账号，在数据迁移选择 JSON，核对独立摘要、次数、时间、各题答案再确认。支持 2 MB 以内的原始字符串。识别马来西亚本地时间的年月日时分秒。格式异常、成绩或错题复算不符时整批拒绝，请保留原件排查。摘要用于发现意外损坏，无法证明旧站成绩真实。
+4. 导入在事务内完成。完全相同的备份只处理一次，重叠历史按题型、时间、作答、订正状态和同样记录出现次数去重。已存在的非空草稿优先，冲突草稿和读页、观看信息仍保留在原件内。原站 watch/read 不会更新新站状态。
+5. 下载“原始数据”后用 `sha256sum orbit-original.json` 对照最初摘要。逐次查看学习评价、订正与草稿，再从另一设备登录检查。个人记录下载包含新版记录和旧站原件，用于审计，不能直接作为旧站备份导入。任何时候均无需删除原站数据。回退时停止使用新站，保留两边副本，继续在原站操作。
+
+## 验证
+
+`python manage.py test` 覆盖恢复码、权限隔离、CSRF、版本冲突、复交、订正、批改、备份损坏、去重、原件回读与教材访问。浏览器测试另需 Node、Playwright 和 Chromium。安装 Node 依赖到项目外并设置 NODE_PATH，必要时设置 CHROMIUM 指向浏览器。在隔离的本机测试环境运行，切勿指向学生库。
+
+```sh
+export DB_PATH="$PWD/smoke.sqlite3"
+python manage.py migrate
+gunicorn config.wsgi --bind 127.0.0.1:3234
+# 另一个终端
+node smoke.cjs
+```

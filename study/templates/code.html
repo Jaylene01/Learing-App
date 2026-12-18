@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block content %}<section><h2>{{ user.username }}，请保存恢复码</h2>
+<p>仅显示一次。忘记密码时凭此码重设，使用后会换发新码。请离线妥善保管，勿分享。</p>
+<pre>{{ code }}</pre><a class="primary" href="/">已保存，开始学习 →</a></section>{% endblock %}

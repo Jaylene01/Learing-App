@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block content %}<small>初一数学　 /　第一章</small><h1>学习评价</h1>
+<div class="between"><a href="/#videos">▶ 复习视频</a><a href="/export/">下载个人记录 ↓</a></div>
+{% for r in records %}<a class="between entry" href="/report/{{ r.pk }}/"><div><b>完整数 · {% if r.kind %}加强{% else %}普通{% endif %}练习{% if r.retry %} · 订正{% endif %}</b>
+<br><small>{{ r.submitted|date:"Y-m-d H:i:s" }} {% if r.legacy_id %}· 旧站导入{% endif %}</small></div>
+<strong>{% if not r.retry %}{{ r.score }}%{% else %}查看{% endif %}　›</strong></a>
+{% empty %}<section>还没有交卷记录。 <a href="/">去练习 →</a></section>{% endfor %}{% endblock %}
