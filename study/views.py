@@ -154,3 +154,13 @@ def read_page(request, i):
         "read.html",
         dict(image=image, blocks=blocks, number=i, pages=list(BOOK["pages"])),
     )
+
+
+def service_worker(request):
+    from pathlib import Path
+    from django.http import HttpResponse
+
+    return HttpResponse(
+        Path(__file__).with_name("sw.js").read_bytes(),
+        content_type="application/javascript",
+    )

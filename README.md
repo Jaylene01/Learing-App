@@ -79,3 +79,7 @@ node smoke.cjs
 新加坡开发项目已通过迁移 initialize_private_learning_app 创建私有表。database/initial_private_schema.sql 是该次迁移的审查副本，只含结构及迁移记录。不要在已初始化的项目重复执行。在全新开发库复现此方式时，使用单一事务执行该 SQL，随后按本节处理。不要同时执行 bootstrap.sql。
 
 在可以连接目标数据库的受信服务器上，用 `python setup_supabase.py --initialized` 代替上文普通初始化命令。仅当角色尚未启用且结构符合预期时才创建登录凭证，拒绝覆盖已有账号。通过环境密钥加载生成的连接配置，执行 migrate 补齐 Django 内容类型和权限，再启动独立开发预览。只在完成应用层登录、跨设备续答、交卷和越权测试后切换预览数据库。
+
+## 添加到手机桌面
+
+在 HTTPS 登录页点「添加到手机桌面」。Android Chrome 也可从 ⋮ 菜单添加，iOS Safari 可从分享菜单添加。请使用普通浏览模式。私人预览依赖有效的访问权限及开发服务器，系统可能只提供桌面快捷方式。需要联网，断网时仅显示提示，Service Worker 不缓存作答、成绩或教材。安装不会迁移旧成绩。使用本机 3000 端口运行开发服务后，执行 `node install-test.cjs` 核对 Chromium 的安装条件及离线行为。

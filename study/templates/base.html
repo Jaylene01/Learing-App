@@ -1,9 +1,25 @@
 <!doctype html><html lang="zh-Hans"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#096855">
+<meta name="apple-mobile-web-app-title" content="初一学习">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="manifest" href="/static/app.webmanifest" crossorigin="use-credentials">
+<script defer src="/static/install.js"></script>
 <title>初一学习 · Learning App</title>
 <link rel="stylesheet" href="/static/site.css"><script defer src="/static/study.js"></script></head>
 <body><header><nav><a class="brand" href="/"><span>∑</span> 初一学习</a>
 {% if user.is_authenticated %}<a href="/">学习首页</a><a href="/records/">学习评价</a><a href="/transfer/">数据迁移</a>
 <form method="post" action="/logout/">{% csrf_token %}<button class="plain">退出</button></form>{% endif %}
-</nav></header><main>{% if preview_storage %}<aside class="storage">练习预览 · 记录保存在预览服务器，尚未同步到 Supabase。请使用测试账号。{% if user.is_authenticated %} <a href="/export/">下载记录 ↓</a>{% endif %}</aside>{% endif %}{% block content %}{% endblock %}</main>
+</nav></header><main>
+{% if request.path == '/' or request.path == '/login/' %}
+<button type="button" class="soft" id="install-app" aria-expanded="false" aria-controls="install-help">＋ 添加到手机桌面</button>
+<div id="install-help" hidden>
+<p>安卓手机或平板请用 Chrome 打开，点右上角 ⋮ → 添加到主屏幕 → 安装或创建快捷方式。</p>
+<p>iPhone 或 iPad 请用 Safari 打开，点分享 → 添加到主屏幕 → 添加。</p>
+<p>使用时需要联网。私人预览仍需原账号访问，桌面图标不包含离线题库。</p>
+</div>
+{% endif %}
+{% if preview_storage %}<aside class="storage">练习预览 · 记录保存在预览服务器，尚未同步到 Supabase。请使用测试账号。{% if user.is_authenticated %} <a href="/export/">下载记录 ↓</a>{% endif %}</aside>{% endif %}{% block content %}{% endblock %}</main>
 <footer>初一学习　/　LEARNING APP　 ·　数学</footer></body></html>

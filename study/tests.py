@@ -212,3 +212,15 @@ class DatabaseConfigTests(TestCase):
         ):
             with self.assertRaises(ImproperlyConfigured):
                 postgres(value)
+
+
+class InstallTests(TestCase):
+    def test_install_entry_and_private_offline_policy(self):
+        response = self.client.get("/login/")
+        self.assertContains(response, "添加到手机桌面")
+        self.assertContains(response, 'crossorigin="use-credentials"')
+        worker = self.client.get("/sw.js")
+        self.assertEqual(worker.status_code, 200)
+        self.assertEqual(worker["Content-Type"], "application/javascript")
+        self.assertIn("no-store", worker["Cache-Control"])
+        self.assertNotContains(worker, "caches.open")
