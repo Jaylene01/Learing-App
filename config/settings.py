@@ -4,7 +4,15 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 if (BASE_DIR / ".env").exists():
     for line in (BASE_DIR / ".env").read_text().splitlines():
-        if line.startswith(("DJANGO_SECRET_KEY=", "APP_HOST=", "DB_PATH=")):
+        if line.startswith(
+            (
+                "DJANGO_SECRET_KEY=",
+                "APP_HOST=",
+                "DB_PATH=",
+                "SUPABASE_DB_URL=",
+                "SUPABASE_CA=",
+            )
+        ):
             name, value = line.split("=", 1)
             os.environ.setdefault(name, value)
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
@@ -116,3 +124,13 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+if "SUPABASE_DB_URL" in os.environ:
+    from .database import activate, postgres
+
+    DATABASES = {
+        "default": postgres(
+            os.environ["SUPABASE_DB_URL"], os.getenv("SUPABASE_CA", "system")
+        )
+    }
+    activate()

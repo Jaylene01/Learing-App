@@ -24,7 +24,7 @@ def limited(request):
     now = timezone.now()
     Throttle.objects.filter(expires__lte=now).delete()
     key = digest(request.META["REMOTE_ADDR"])
-    bucket, _ = Throttle.objects.get_or_create(
+    bucket, _ = Throttle.objects.select_for_update().get_or_create(
         bucket=key, defaults={"expires": now + timedelta(minutes=10)}
     )
     bucket.count += 1
@@ -66,7 +66,8 @@ def account(request, mode):
         if posted:
             with transaction.atomic():
                 recovery = (
-                    Recovery.objects.select_related("user")
+                    Recovery.objects.select_for_update()
+                    .select_related("user")
                     .filter(digest=digest(data.get("code", "").strip()))
                     .first()
                 )

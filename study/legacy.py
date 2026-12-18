@@ -3,6 +3,7 @@
 import json
 import re
 from datetime import datetime
+from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
@@ -141,6 +142,7 @@ def transfer(request):
             )
         else:
             with transaction.atomic():
+                User.objects.select_for_update().get(pk=request.user.pk)
                 backup, new = Backup.objects.get_or_create(
                     user=request.user, digest=checksum, defaults={"raw": raw}
                 )
@@ -156,7 +158,7 @@ def transfer(request):
                             record.save()
                             added += 1
                     for k, answers, parent in drafts:
-                        draft, _ = Draft.objects.get_or_create(
+                        draft, _ = Draft.objects.select_for_update().get_or_create(
                             user=request.user, chapter=CHAPTER, kind=k
                         )
                         if not draft.answers and not draft.parent_id:

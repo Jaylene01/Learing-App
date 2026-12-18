@@ -64,3 +64,12 @@ gunicorn config.wsgi --bind 127.0.0.1:3234
 # 另一个终端
 node smoke.cjs
 ```
+
+## Supabase 开发库接入
+
+本应用使用 Django 登录和 Supabase PostgreSQL 存储，浏览器不持有数据库凭证。未配置 SUPABASE_DB_URL 时仍用 SQLite。配置错误时连接失败，不回退写入另一数据库。项目套餐和区域须在实际组织中核实。脚本不创建项目、变更套餐或发布站点。
+
+1. 只使用已确认的空白开发项目，先核对 Free 套餐和数据库区域。选择 Connect → Session pooler，端口 5432。不要用 6543 事务池。连接 URI 中的密码需百分号编码。若服务器证书依赖专用根证书，将 SUPABASE_CA 环境变量设为可信 CA 文件路径，保留主机名校验。
+2. 在受信终端运行 `python setup_supabase.py`，在隐藏提示中输入管理员 URI，或将其作为一次性密钥 SUPABASE_SETUP_URL 注入。不要粘贴到聊天或将 URI 放进命令行。脚本在事务里创建独立角色与同名私有 schema，已有同名对象时拒绝覆盖。生成随机密码，写入权限 0600 的 .env.supabase。数据库仅接收 SCRAM 校验信息。管理员凭证不写入应用。完成后移除一次性环境密钥。
+3. 用密钥管理器将 .env.supabase 中的 SUPABASE_DB_URL 注入开发服务，先在单独进程执行 `python manage.py migrate --plan` 和 `python manage.py migrate`。不要在托管库运行 Django test。使用独立预览和虚构账号验证两设备同步、学生隔离、交卷和恢复。不要将 learning_app 加到 Data API 暴露列表。应用服务端按会话隔离用户，禁止客户端直连数据库。
+4. 配置切换不会复制 SQLite 账号或旧浏览器记录。先保存原库，确认是否已有预览用户，再安排迁移核对。切换时暂停写入，保留两边快照，避免新旧数据库各自产生更新。若需回退，在保留云端新增数据后从服务环境移除 SUPABASE_DB_URL 并重启。原站浏览器数据按上面的专用导入步骤处理。

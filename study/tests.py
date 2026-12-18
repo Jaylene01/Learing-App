@@ -65,7 +65,9 @@ class Tests(TestCase):
         self.assertEqual((cards["first"].score, cards["latest"].score), (100, 90))
         self.assertContains(self.client.get(response.url), "✗")
         self.assertContains(self.client.get(response.url), "✓")
-        self.assertEqual(self.client.post("/retry/0/2/").status_code, 302)
+        self.assertEqual(
+            self.client.post(f"/retry/0/{cards['latest'].pk}/").status_code, 302
+        )
         self.client.post(self.url, dict(self.data, revision=3, action="submit"))
         self.assertTrue(Submission.objects.last().retry)
         self.assertEqual(self.client.get("/").context["cards"][0]["latest"].score, 90)
@@ -177,3 +179,27 @@ class Tests(TestCase):
         for n in BOOK["pages"]:
             self.assertContains(self.client.get(f"/read/{n}/"), "image/png")
         self.assertContains(self.client.get("/practice/1/"), "q13_3")
+
+
+class DatabaseConfigTests(TestCase):
+    def test_private_connection(self):
+        from config.database import postgres
+
+        cfg = postgres(
+            "postgresql://learning_app.ref:example%40value@db.invalid:5432/postgres"
+        )
+        self.assertEqual(cfg["OPTIONS"]["sslmode"], "verify-full")
+        self.assertEqual(cfg["PASSWORD"], "example@value")
+
+    def test_bad_url_does_not_fall_back(self):
+        from config.database import postgres
+        from django.core.exceptions import ImproperlyConfigured
+
+        for value in (
+            "",
+            "postgres://db.invalid/postgres",
+            "postgres://u:x@db.invalid:6543/postgres",
+            "postgres://u:x@db.invalid:5432/postgres?sslmode=disable",
+        ):
+            with self.assertRaises(ImproperlyConfigured):
+                postgres(value)

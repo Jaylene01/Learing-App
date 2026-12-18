@@ -79,7 +79,9 @@ def conflict(request):
 def practice(request, k, parent=None):
     if k not in (0, 1) or not BOOK:
         raise Http404
-    draft, _ = Draft.objects.get_or_create(user=request.user, kind=k, chapter=CHAPTER)
+    draft, _ = Draft.objects.select_for_update().get_or_create(
+        user=request.user, kind=k, chapter=CHAPTER
+    )
     if parent is not None:
         source = get_object_or_404(
             history(request.user), kind=k, pk=parent, retry=False
