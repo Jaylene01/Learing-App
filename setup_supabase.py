@@ -19,7 +19,7 @@ def provision(connection, password, *, initialized=False):
                        AND NOT rolcreatedb AND NOT rolbypassrls
                        AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid)
                        AND (SELECT count(*) FROM pg_tables WHERE schemaname='learning_app'
-                            AND tableowner='learning_app')=14
+                            AND tableowner='learning_app' AND tablename NOT IN ('encrypted_records','study_cloudrecord'))=14
                        AND (SELECT count(*) FROM learning_app.django_migrations
                             WHERE app='study' AND name='0001_initial')=1
                 FROM pg_roles r WHERE rolname='learning_app'

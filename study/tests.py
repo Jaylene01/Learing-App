@@ -224,3 +224,79 @@ class InstallTests(TestCase):
         self.assertEqual(worker["Content-Type"], "application/javascript")
         self.assertIn("no-store", worker["Cache-Control"])
         self.assertNotContains(worker, "caches.open")
+
+
+class EncryptedSyncTests(TestCase):
+    def setUp(self):
+        self.cloud = override_settings(
+            LEARNING_SYNC={
+                "SYNC_ENCRYPT": secrets.token_hex(32),
+                "SYNC_SOURCE": secrets.token_hex(16),
+            }
+        )
+        self.cloud.enable()
+        self.addCleanup(self.cloud.disable)
+        self.student = User.objects.create_user("pupil")
+
+    def test_failure_and_retry(self):
+        from .cloud import try_flush
+        from .models import CloudRecord
+
+        with patch("study.cloud.exchange", side_effect=TimeoutError):
+            self.assertFalse(try_flush(self.student.pk))
+        entry = CloudRecord.objects.get()
+        self.assertTrue(entry.pending)
+        self.assertNotIn("pupil", entry.ciphertext)
+        with patch(
+            "study.cloud.exchange",
+            return_value=[{"record": str(entry.record), "revision": entry.revision}],
+        ):
+            self.assertTrue(try_flush(self.student.pk))
+        self.assertFalse(CloudRecord.objects.get().pending)
+
+    def test_corruption_rejected(self):
+        from .cloud import fetch
+        from .models import CloudRecord
+        from cryptography.exceptions import InvalidTag
+
+        item = CloudRecord.objects.get()
+        altered = dict(
+            record=str(item.record),
+            revision=item.revision + 1,
+            ciphertext=item.ciphertext,
+        )
+        with patch("study.cloud.exchange", return_value=[altered]), self.assertRaises(
+            InvalidTag
+        ):
+            list(fetch())
+
+    def test_two_independent_submissions(self):
+        from .models import CloudRecord
+        from django.utils import timezone
+
+        for value in [90, 100]:
+            Submission.objects.create(
+                user=self.student,
+                chapter="whole-numbers",
+                kind=0,
+                submitted=timezone.now(),
+                report=[],
+                score=value,
+            )
+        self.assertEqual(
+            CloudRecord.objects.filter(model="study.submission").count(), 2
+        )
+
+    def test_student_cannot_flush_another_queue(self):
+        from .models import CloudRecord
+        from .cloud import flush
+
+        other = User.objects.create_user("other")
+
+        def acknowledge(action, items):
+            self.assertEqual(len(items), 1)
+            return items
+
+        with patch("study.cloud.exchange", side_effect=acknowledge):
+            flush(self.student.pk)
+        self.assertTrue(CloudRecord.objects.get(user=other).pending)

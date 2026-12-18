@@ -4,6 +4,7 @@ from study import accounts, views, legacy
 
 urlpatterns = [
     path("sw.js", views.service_worker),
+    path("sync/", views.sync_status),
     path("", views.home),
     path("logout/", LogoutView.as_view()),
     *[

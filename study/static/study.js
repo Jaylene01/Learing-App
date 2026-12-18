@@ -1,3 +1,20 @@
+const cloud = document.querySelector('#cloud');
+let retryTimer, retryCount=0;
+function cloudState(ok) {
+  if (!cloud) return;
+  clearTimeout(retryTimer);
+  cloud.textContent = ok ? '已保存到新加坡云端' : '预览服务器已保存，等待云端同步';
+  if (ok) retryCount=0;
+  else if (retryCount++ < 4) retryTimer=setTimeout(retryCloud, 3000*retryCount);
+}
+async function retryCloud() {
+  try {
+    const token=document.querySelector('input[name=csrfmiddlewaretoken]').value;
+    const response=await fetch('/sync/', {method:'POST',headers:{'X-CSRFToken':token}});
+    cloudState((await response.json()).ok);
+  } catch { cloudState(false); }
+}
+if (cloud?.dataset.pending==='1') retryCloud();
 const quiz = document.querySelector('#quiz');
 if (quiz) {
   const statusText = document.querySelector('#status');
@@ -21,6 +38,7 @@ if (quiz) {
         }
         if (!response.ok || response.redirected) throw Error();
         revision.value = (await response.json()).revision;
+        cloudState(response.headers.get('X-Study-Sync')==='ok');
         statusText.textContent = generation === current ? '已保存' : '保存中…';
       } catch {
         statusText.textContent = '未保存，请检查登录和网络';

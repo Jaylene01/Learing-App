@@ -1,3 +1,4 @@
+import sys
 import os
 from pathlib import Path
 
@@ -7,6 +8,7 @@ if (BASE_DIR / ".env").exists():
         if line.startswith(
             (
                 "DJANGO_SECRET_KEY=",
+                "ENABLE_LEARNING_SYNC=",
                 "APP_HOST=",
                 "DB_PATH=",
                 "SUPABASE_DB_URL=",
@@ -47,6 +49,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "study.cloud.SyncResponse",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -135,3 +138,18 @@ if "SUPABASE_DB_URL" in os.environ:
         )
     }
     activate()
+
+LEARNING_SYNC = {}
+sync_file = BASE_DIR / ".env.sync"
+if (
+    "test" not in sys.argv
+    and os.getenv("ENABLE_LEARNING_SYNC") == "1"
+    and "SUPABASE_DB_URL" not in os.environ
+):
+    LEARNING_SYNC = dict(
+        line.split("=", 1) for line in sync_file.read_text().splitlines() if line
+    )
+    if not LEARNING_SYNC["SYNC_URL"].startswith("https://"):
+        raise ValueError("同步服务必须使用 HTTPS")
+    if os.environ.get("SYNC_TEST_SOURCE"):
+        LEARNING_SYNC["SYNC_SOURCE"] = os.environ["SYNC_TEST_SOURCE"]

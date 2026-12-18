@@ -164,3 +164,13 @@ def service_worker(request):
         Path(__file__).with_name("sw.js").read_bytes(),
         content_type="application/javascript",
     )
+
+
+@login_required
+def sync_status(request):
+    from django.conf import settings
+    from .cloud import try_flush
+
+    if not settings.LEARNING_SYNC or request.method != "POST":
+        raise Http404
+    return JsonResponse({"ok": try_flush(request.user.pk)})

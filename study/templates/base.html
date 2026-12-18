@@ -21,5 +21,6 @@
 <p>使用时需要联网。私人预览仍需原账号访问，桌面图标不包含离线题库。</p>
 </div>
 {% endif %}
+{% if sync_enabled %}<aside class="storage">开发预览 · 请使用测试账号。{% if user.is_authenticated %}<span id="cloud" data-pending="{{ sync_pending|yesno:'1,0' }}" role="status">{% if sync_pending %}正在确认云端保存…{% else %}已连接新加坡云端{% endif %}</span> <a href="/export/">下载记录 ↓</a>{% endif %}</aside>{% endif %}
 {% if preview_storage %}<aside class="storage">练习预览 · 记录保存在预览服务器，尚未同步到 Supabase。请使用测试账号。{% if user.is_authenticated %} <a href="/export/">下载记录 ↓</a>{% endif %}</aside>{% endif %}{% block content %}{% endblock %}</main>
 <footer>初一学习　/　LEARNING APP　 ·　数学</footer></body></html>

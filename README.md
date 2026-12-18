@@ -58,14 +58,14 @@ gunicorn config.wsgi --bind 127.0.0.1:3000 --workers 2
 `python manage.py test` 覆盖恢复码、权限隔离、CSRF、版本冲突、复交、订正、批改、备份损坏、去重、原件回读与教材访问。浏览器测试另需 Node、Playwright 和 Chromium。安装 Node 依赖到项目外并设置 NODE_PATH，必要时设置 CHROMIUM 指向浏览器。在隔离的本机测试环境运行，切勿指向学生库。
 
 ```sh
-export DB_PATH="$PWD/smoke.sqlite3"
+export ENABLE_LEARNING_SYNC=0 DB_PATH="$PWD/smoke.sqlite3"
 python manage.py migrate
 gunicorn config.wsgi --bind 127.0.0.1:3234
 # 另一个终端
 node smoke.cjs
 ```
 
-## Supabase 开发库接入
+## 可选的 PostgreSQL 直连模式（当前预览未启用）
 
 本应用使用 Django 登录和 Supabase PostgreSQL 存储，浏览器不持有数据库凭证。未配置 SUPABASE_DB_URL 时仍用 SQLite。配置错误时连接失败，不回退写入另一数据库。项目套餐和区域须在实际组织中核实。脚本不创建项目、变更套餐或发布站点。
 
@@ -83,3 +83,17 @@ node smoke.cjs
 ## 添加到手机桌面
 
 在 HTTPS 登录页点「添加到手机桌面」。Android Chrome 也可从 ⋮ 菜单添加，iOS Safari 可从分享菜单添加。请使用普通浏览模式。私人预览依赖有效的访问权限及开发服务器，系统可能只提供桌面快捷方式。需要联网，断网时仅显示提示，Service Worker 不缓存作答、成绩或教材。安装不会迁移旧成绩。使用本机 3000 端口运行开发服务后，执行 `node install-test.cjs` 核对 Chromium 的安装条件及离线行为。
+
+## 新加坡开发预览的加密同步
+
+当前预览的 Django 进程在私人云环境运行。手机和电脑登录同一实例读取最新成绩。Django 以服务器端 SQLite 为主库，按账号、恢复码摘要、草稿、独立交卷、导入原件分别生成 AES-256-GCM 加密副本。版本与对象编号绑定到认证数据。Supabase Free 的 learning-sync-dev 函数校验网关 JWT 和 Django 的 Ed25519 签名，按固定语句存入私有 learning_app.encrypted_records。匿名和普通浏览器角色不能访问该表。没有启用 PostgreSQL 直接登录，现有直连模式的业务表不会自动填充。只允许一个应用实例作为写入源，不能用同一组配置同时运行两个独立主库。
+
+每次保存或交卷后发送待同步记录，收据版本匹配才会清除待发标记。中断时保留本地队列。下次访问登录后的页面会重试，也可以运行 `python manage.py cloud_sync flush`。练习页面的“已保存”指预览服务器已收到，顶部提示说明是否已同步。开发阶段使用测试账号。免费额度和服务可用性受供应商政策限制。浏览器预览权限、休眠和手机桌面安装条件保持不变。
+
+### 在单独的空开发环境复现
+
+1. 使用空项目并确认仍是 Free。仅在新库按顺序以事务执行 database/initial_private_schema.sql 和 database/private_sync.sql。不要将 learning_app 暴露到 Data API。已有开发库无需重建。
+2. 在受信服务器用独立随机数生成 32 字节 Ed25519 私钥和 32 字节 AES 密钥。将签名公钥的原始 32 字节做标准 Base64 编码，仅在部署副本中替换 supabase/functions/learning-sync-dev/index.ts 的 VERIFY_KEY_BASE64。保留平台 JWT 校验，使用函数自带的数据库连接。不要把私钥放进函数、浏览器、Git 或聊天。
+3. 在项目根目录创建权限为 0600 的 .env.sync，按无引号 KEY=value 填入 SYNC_URL（函数 HTTPS 地址）、SYNC_GATEWAY（项目网关使用的 legacy anon JWT）、SYNC_SIGN（原始私钥十六进制）、SYNC_ENCRYPT（独立 AES 密钥十六进制）、SYNC_SOURCE（随机 UUID）。在 .env 设置 ENABLE_LEARNING_SYNC=1，不要设置 SUPABASE_DB_URL。安装依赖，执行 migrate、collectstatic 后启动。新环境应先确认账号库为空。启用开关不会主动导入既有学生。
+4. 用独立的 DB_PATH 与随机 SYNC_TEST_SOURCE 做集成测试，避免写入真实记录集。Django test 默认不连接外部同步服务。正式使用前另行备份 .env.sync、.env 及主库到访问受限的加密存储，密钥与数据库分开保管。丢失密钥将无法恢复云端密文。代码下载包不包含这些文件。
+5. 停写后用 `python manage.py cloud_sync verify` 解密并与本地逐条核对。灾难恢复时保留原库，使用相同密钥与来源 UUID，设置全新 DB_PATH 并运行 migrate，再运行 `python manage.py cloud_sync restore` 和 verify。只恢复到空库，不恢复登录会话。比对账号数、作答、交卷时间及版本后再切换。尚未收到回执的记录需从原主库恢复。原站浏览器数据仍需另行导出导入。

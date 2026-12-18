@@ -1,3 +1,4 @@
+import uuid
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -60,4 +61,21 @@ class Backup(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "digest"], name="one_backup")
+        ]
+
+
+class CloudRecord(models.Model):
+    record = models.UUIDField(default=uuid.uuid4, unique=True)
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    model = models.CharField(max_length=64)
+    object_id = models.BigIntegerField()
+    revision = models.PositiveBigIntegerField(default=0)
+    ciphertext = models.TextField()
+    pending = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["model", "object_id"], name="one_cloud_record"
+            )
         ]
