@@ -1,0 +1,29 @@
+diff --git a/dist/index.html b/dist/index.html
+index 2169a33..07b1381 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -28 +28 @@
+-<header><b onclick="home()" style="cursor:pointer">初一数学 · 学习目录</b><button onclick="stop()">■ 停止朗读</button><button type="button" class="primary" id="install-app" aria-controls="install-help" aria-expanded="false">安装应用</button></header>
++<header><b onclick="home()" style="cursor:pointer">初一数学 · 学习目录</b><button onclick="stop()">■ 停止朗读</button><button type="button" class="primary" id="install-app" aria-controls="install-help" aria-expanded="false">安装应用</button><button class="bot" aria-label="问小星" onclick="chat()"><svg viewBox="0 0 160 160"><use href="#robo"/></svg> 问小星</button></header>
+@@ -34 +34 @@
+-<button class="bot" onclick="chat()"><svg viewBox="0 0 160 160"><use href="#robo"/></svg> 问小星</button>
++
+@@ -118 +118 @@ function home(){StudyTime.end();
+- page(`<section style="max-width:820px;margin:auto"><div class="row"><b>原书第 2 页 · 数学目录</b><small>试读第 4–7 页</small></div>
++ page(`<section style="max-width:820px;margin:auto"><div class="row"><b>数学目录</b><small>共 14 章</small></div>
+@@ -120,3 +120,4 @@ function home(){StudyTime.end();
+- <div class="paper toc"><img alt="原版数学目录" src="data:image/png;base64,${png}">${blocks.slice(1).map(([y,h,t],k)=>`<button aria-label="${esc(t)}" style="top:${y-.7}%;height:${h+1.4}%" onclick="jump(${Number(t.split('\n').at(-1))})"></button>`).join('')}</div>
+- <div id="status" role="status">点章节名称查看练习，或在下方直接作答。</div>
+- <article class="chapter-actions"><div class="row"><b>第1章　完整数</b>${btn('学习评价','report()')}</div><div class="chapter-pair">${types.map(chapterActions).join('')}</div></article>${MathBook.cards()}</section>`)
++ <details class="source-book"><summary>查看原书目录</summary><div class="paper toc"><img alt="原版数学目录" src="data:image/png;base64,${png}">${blocks.slice(1).map(([y,h,t],k)=>`<button aria-label="${esc(t)}" style="top:${y-.7}%;height:${h+1.4}%" onclick="jump(${Number(t.split('\n').at(-1))})"></button>`).join('')}</div>
++ </details><div id="status" role="status">点章节展开整章练习和分节练习。</div>
++ <article id="chapter-1" class="chapter-actions"><div class="row"><b>第1章　完整数</b>${btn('学习评价','report()')}</div><div class="chapter-pair">${types.map(chapterActions).join('')}</div></article>${MathBook.cards()}</section>`)
++ MathBook.fold()
+@@ -220 +221 @@ function complete(i){return keys[i].every((_,j)=>run.ans[i]?.[j]?.trim())}
+-function storeAnswer(i,j,v){run.ans[i][j]=v;save();if(options(i)&&j===0)show(i);else progressBar.value=run.ids.filter(complete).length}
++function storeAnswer(i,j,v){run.ans[i][j]=v;save();if(options(i)&&j===0)show(i);else MathBook.update(run.ids.filter(complete).length,run.ids.length)}
+@@ -222,2 +223,2 @@ function show(i){run.at=i;let v=run.ans[i]??=[],o=options(i);save()
+-page(`<section><div class="row"><b>${types[kind]} ${run.retry?'· 错题订正':''}</b><small>${run.retry?'只改错的部分，答对的已保留':'第一次交卷只看对错'}</small></div><progress id="progressBar" value="${run.ids.filter(complete).length}" max="${run.ids.length}"></progress><nav>${run.ids.map(n=>btn(num(n)+(complete(n)?' •':''),`show(${n})`,i===n?'on':'')).join('')}</nav><h3 class="steps">${num(i)}. ${esc(i<4?Q[i].split('\n')[0]:Q[i])}</h3><nav>${btn('▷ 朗读题目和选项',`say(Q[idx]+(idx===10?options(idx).join('。'):' '))`)+btn('解说','helpMe()')+btn('问小星','chat()')}</nav><div id="tip"></div>
+-${keys[i].map((_,j)=>!editable(run,i,j)?'':o&&j===0?'<div class="grid">'+o.map(x=>btn(x,`storeAnswer(${i},0,'${x[0]}')`,v[0]===x[0]?'on':'')).join('')+'</div>':`<label>${labels[i]?.[j]??(keys[i].length>1?'abc'[j]:'答案')}<input class="answer" autocomplete="off" value="${esc(v[j])}" oninput="storeAnswer(${i},${j},this.value)" placeholder="${i===13&&j?'可用 / 表示除法':i===12&&j%2?'填写定律名称':i===4&&!j?'填大写金额':'填数字'}"></label>`).join('')}
++page(`<section><div class="row"><b>${types[kind]} ${run.retry?'· 错题订正':''}</b><small>${run.retry?'只改错的部分，答对的已保留':'第一次交卷只看对错'}</small></div>${MathBook.progress(run.ids.filter(complete).length,run.ids.length)}<nav>${run.ids.map(n=>btn(num(n)+(complete(n)?' •':''),`show(${n})`,i===n?'on':'')).join('')}</nav><h3 class="steps">${num(i)}. ${esc(i<4?Q[i].split('\n')[0]:Q[i])}</h3><nav>${btn('▷ 朗读题目和选项',`say(Q[idx]+(idx===10?options(idx).join('。'):' '))`)+btn('解说','helpMe()')+btn('问小星','chat()')}</nav><div id="tip"></div>
++${keys[i].map((_,j)=>!editable(run,i,j)?'':o&&j===0?'<div class="choices">'+o.map(x=>btn(x,`storeAnswer(${i},0,'${x[0]}')`,v[0]===x[0]?'on':'')).join('')+'</div>':`<label>${labels[i]?.[j]??(keys[i].length>1?'abc'[j]:'答案')}<input class="answer" autocomplete="off" value="${esc(v[j])}" oninput="storeAnswer(${i},${j},this.value)" placeholder="${i===13&&j?'可用 / 表示除法':i===12&&j%2?'填写定律名称':i===4&&!j?'填大写金额':'填数字'}"></label>`).join('')}
